@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Management System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .header {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .code-editor {
+            width: 100%;
+            height: 300px;
+            font-family: 'Courier New', monospace;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            resize: vertical;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-bottom: none;
+            background-color: #f8f9fa;
+        }
+        .tab.active {
+            background-color: white;
+            border-color: #ddd;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .version-list, .checkout-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .version-item, .checkout-item {
+            padding: 10px;
+            border: 1px solid #ddd;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+        }
+        .api-token {
+            background-color: #e9ecef;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Code Management System</h1>
+        <p>Check out, edit, and check in code without Git complexity</p>
+    </div>
+
+    <div class="api-token">
+        <label for="apiToken">API Token:</label>
+        <input type="password" id="apiToken" value="dev-token-123" placeholder="Enter your API token">
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="showTab('checkout')">Check Out Code</div>
+        <div class="tab" onclick="showTab('edit')">Edit Code</div>
+        <div class="tab" onclick="showTab('checkin')">Check In Code</div>
+        <div class="tab" onclick="showTab('versions')">View Versions</div>
+        <div class="tab" onclick="showTab('checkouts')">Active Checkouts</div>
+        <div class="tab" onclick="showTab('deploy')">Deploy</div>
+    </div>
+
+    <!-- Check Out Tab -->
+    <div id="checkout" class="tab-content active">
+        <div class="container">
+            <h2>Check Out Code</h2>
+            <div class="form-group">
+                <label for="checkoutUserId">User ID:</label>
+                <input type="text" id="checkoutUserId" placeholder="Enter your user ID">
+            </div>
+            <div class="form-group">
+                <label for="checkoutVersion">Version to check out:</label>
+                <select id="checkoutVersion">
+                    <option value="latest">Latest (fresh start)</option>
+                    <option value="edit_user1_20240115_143022">edit_user1_20240115_143022</option>
+                    <option value="edit_user2_20240115_142015">edit_user2_20240115_142015</option>
+                </select>
+            </div>
+            <button onclick="checkoutCode()">Check Out Code</button>
+            <div id="checkoutResult"></div>
+        </div>
+    </div>
+
+    <!-- Edit Code Tab -->
+    <div id="edit" class="tab-content">
+        <div class="container">
+            <h2>Edit Code</h2>
+            <div class="form-group">
+                <label for="editUserId">User ID:</label>
+                <input type="text" id="editUserId" placeholder="Enter your user ID">
+            </div>
+            <div class="form-group">
+                <label for="editCheckoutId">Checkout ID:</label>
+                <input type="text" id="editCheckoutId" placeholder="Enter checkout ID from check out step">
+            </div>
+            <div class="form-group">
+                <label for="codeEditor">Edit main.py:</label>
+                <textarea id="codeEditor" class="code-editor">"""
+Sample FastAPI application.
+"""
+
+import os
+from datetime import datetime
+from typing import Dict, Any
+from fastapi import FastAPI
+import uvicorn
+
+app = FastAPI(title="Sample App", version="1.0.0")
+
+APP_VERSION = os.getenv("APP_VERSION", "dev")
+SERVICE_NAME = os.getenv("SERVICE_NAME", "sample-app")
+
+@app.get("/")
+async def root() -> Dict[str, Any]:
+    return {
+        "service": SERVICE_NAME,
+        "version": APP_VERSION,
+        "timestamp": datetime.utcnow().isoformat(),
+        "environment": os.getenv("ENVIRONMENT", "unknown"),
+        "message": "Hello from the updated app!"
+    }
+
+@app.get("/health")
+async def health() -> Dict[str, str]:
+    return {"status": "healthy"}
+
+@app.get("/new-endpoint")
+async def new_endpoint() -> Dict[str, str]:
+    return {"feature": "This is a new feature!"}
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", host="0.0.0.0", port=8000)</textarea>
+            </div>
+            <button onclick="saveCode()">Save Changes</button>
+            <div id="editResult"></div>
+        </div>
+    </div>
+
+    <!-- Check In Tab -->
+    <div id="checkin" class="tab-content">
+        <div class="container">
+            <h2>Check In Code</h2>
+            <div class="form-group">
+                <label for="checkinUserId">User ID:</label>
+                <input type="text" id="checkinUserId" placeholder="Enter your user ID">
+            </div>
+            <div class="form-group">
+                <label for="checkinCheckoutId">Checkout ID:</label>
+                <input type="text" id="checkinCheckoutId" placeholder="Enter checkout ID">
+            </div>
+            <div class="form-group">
+                <label for="checkinDescription">Description of changes:</label>
+                <textarea id="checkinDescription" placeholder="Describe what you changed"></textarea>
+            </div>
+            <button onclick="checkinCode()">Check In Code</button>
+            <div id="checkinResult"></div>
+        </div>
+    </div>
+
+    <!-- Versions Tab -->
+    <div id="versions" class="tab-content">
+        <div class="container">
+            <h2>Code Versions</h2>
+            <button onclick="loadVersions()">Refresh Versions</button>
+            <div id="versionsList" class="version-list"></div>
+        </div>
+    </div>
+
+    <!-- Checkouts Tab -->
+    <div id="checkouts" class="tab-content">
+        <div class="container">
+            <h2>Active Checkouts</h2>
+            <button onclick="loadCheckouts()">Refresh Checkouts</button>
+            <div id="checkoutsList" class="checkout-list"></div>
+        </div>
+    </div>
+
+    <!-- Deploy Tab -->
+    <div id="deploy" class="tab-content">
+        <div class="container">
+            <h2>Deploy Code</h2>
+            <div class="form-group">
+                <label for="deployVersion">Version to deploy:</label>
+                <select id="deployVersion">
+                    <option value="">Select a version...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="deployEnvironment">Environment:</label>
+                <select id="deployEnvironment">
+                    <option value="test">Test</option>
+                    <option value="staging">Staging</option>
+                    <option value="prod">Production</option>
+                </select>
+            </div>
+            <button onclick="deployCode()">Deploy</button>
+            <div id="deployResult"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8001';
+        
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+        
+        function getApiToken() {
+            return document.getElementById('apiToken').value;
+        }
+        
+        async function checkoutCode() {
+            const userId = document.getElementById('checkoutUserId').value;
+            const version = document.getElementById('checkoutVersion').value;
+            
+            if (!userId) {
+                showResult('checkoutResult', 'Please enter a user ID', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/code/checkout?user_id=${userId}&version=${version}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${getApiToken()}`
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('checkoutResult', 
+                        `Successfully checked out code!<br>
+                         Checkout ID: ${result.checkout_id}<br>
+                         Work Directory: ${result.work_directory}`, 'success');
+                    
+                    // Auto-fill checkout ID in other forms
+                    document.getElementById('editCheckoutId').value = result.checkout_id;
+                    document.getElementById('checkinCheckoutId').value = result.checkout_id;
+                } else {
+                    showResult('checkoutResult', `Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showResult('checkoutResult', `Error: ${error.message}`, 'error');
+            }
+        }
+        
+        async function saveCode() {
+            const userId = document.getElementById('editUserId').value;
+            const checkoutId = document.getElementById('editCheckoutId').value;
+            const code = document.getElementById('codeEditor').value;
+            
+            if (!userId || !checkoutId) {
+                showResult('editResult', 'Please enter user ID and checkout ID', 'error');
+                return;
+            }
+            
+            // In a real system, this would save the code to the server
+            // For now, we'll just show a success message
+            showResult('editResult', 'Code changes saved locally! (In a real system, this would save to the server)', 'success');
+        }
+        
+        async function checkinCode() {
+            const userId = document.getElementById('checkinUserId').value;
+            const checkoutId = document.getElementById('checkinCheckoutId').value;
+            const description = document.getElementById('checkinDescription').value;
+            
+            if (!userId || !checkoutId) {
+                showResult('checkinResult', 'Please enter user ID and checkout ID', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/code/checkin?user_id=${userId}&checkout_id=${checkoutId}&description=${encodeURIComponent(description)}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${getApiToken()}`
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('checkinResult', 
+                        `Successfully checked in code!<br>
+                         Version: ${result.version}<br>
+                         Description: ${result.description}`, 'success');
+                    
+                    // Clear forms
+                    document.getElementById('checkinUserId').value = '';
+                    document.getElementById('checkinCheckoutId').value = '';
+                    document.getElementById('checkinDescription').value = '';
+                } else {
+                    showResult('checkinResult', `Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showResult('checkinResult', `Error: ${error.message}`, 'error');
+            }
+        }
+        
+        async function loadVersions() {
+            try {
+                const response = await fetch(`${API_BASE}/code/versions`, {
+                    headers: {
+                        'Authorization': `Bearer ${getApiToken()}`
+                    }
+                });
+                
+                const versions = await response.json();
+                
+                const versionsList = document.getElementById('versionsList');
+                versionsList.innerHTML = '';
+                
+                if (versions.length === 0) {
+                    versionsList.innerHTML = '<p>No versions found.</p>';
+                    return;
+                }
+                
+                versions.forEach(version => {
+                    const versionDiv = document.createElement('div');
+                    versionDiv.className = 'version-item';
+                    versionDiv.innerHTML = `
+                        <strong>Version:</strong> ${version.version}<br>
+                        <strong>User:</strong> ${version.user_id || 'Unknown'}<br>
+                        <strong>Check-in Time:</strong> ${version.checkin_time || version.checkin_time}<br>
+                        <strong>Description:</strong> ${version.description || 'No description'}<br>
+                        <button onclick="selectVersion('${version.version}')">Select for Deploy</button>
+                    `;
+                    versionsList.appendChild(versionDiv);
+                });
+            } catch (error) {
+                document.getElementById('versionsList').innerHTML = `<p class="error">Error loading versions: ${error.message}</p>`;
+            }
+        }
+        
+        async function loadCheckouts() {
+            try {
+                const response = await fetch(`${API_BASE}/code/checkouts`, {
+                    headers: {
+                        'Authorization': `Bearer ${getApiToken()}`
+                    }
+                });
+                
+                const checkouts = await response.json();
+                
+                const checkoutsList = document.getElementById('checkoutsList');
+                checkoutsList.innerHTML = '';
+                
+                if (checkouts.length === 0) {
+                    checkoutsList.innerHTML = '<p>No active checkouts found.</p>';
+                    return;
+                }
+                
+                checkouts.forEach(checkout => {
+                    const checkoutDiv = document.createElement('div');
+                    checkoutDiv.className = 'checkout-item';
+                    checkoutDiv.innerHTML = `
+                        <strong>Checkout ID:</strong> ${checkout.checkout_id}<br>
+                        <strong>User:</strong> ${checkout.user_id}<br>
+                        <strong>Base Version:</strong> ${checkout.base_version}<br>
+                        <strong>Checkout Time:</strong> ${checkout.checkout_time}<br>
+                        <strong>Work Directory:</strong> ${checkout.work_directory}
+                    `;
+                    checkoutsList.appendChild(checkoutDiv);
+                });
+            } catch (error) {
+                document.getElementById('checkoutsList').innerHTML = `<p class="error">Error loading checkouts: ${error.message}</p>`;
+            }
+        }
+        
+        function selectVersion(version) {
+            document.getElementById('deployVersion').value = version;
+            showTab('deploy');
+        }
+        
+        async function deployCode() {
+            const version = document.getElementById('deployVersion').value;
+            const environment = document.getElementById('deployEnvironment').value;
+            
+            if (!version) {
+                showResult('deployResult', 'Please select a version to deploy', 'error');
+                return;
+            }
+            
+            try {
+                // First build the version
+                const buildResponse = await fetch(`${API_BASE}/code/build/${version}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${getApiToken()}`
+                    }
+                });
+                
+                const buildResult = await buildResponse.json();
+                
+                if (buildResponse.ok) {
+                    showResult('deployResult', 
+                        `Build requested for version ${version}!<br>
+                         Image: ${buildResult.image}<br>
+                         Status: ${buildResult.status}`, 'success');
+                } else {
+                    showResult('deployResult', `Build error: ${buildResult.detail}`, 'error');
+                    return;
+                }
+                
+                // In a real system, you would then create a deployment
+                // For now, we'll just show a message
+                setTimeout(() => {
+                    showResult('deployResult', 
+                        `Build requested for version ${version}!<br>
+                         Image: ${buildResult.image}<br>
+                         Status: ${buildResult.status}<br><br>
+                         <strong>Next step:</strong> Use the GitHub Actions "Promote Release" workflow to deploy to ${environment}.`, 'success');
+                }, 1000);
+                
+            } catch (error) {
+                showResult('deployResult', `Error: ${error.message}`, 'error');
+            }
+        }
+        
+        function showResult(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+        
+        // Load initial data
+        window.onload = function() {
+            loadVersions();
+            loadCheckouts();
+        };
+    </script>
+</body>
+</html> 

@@ -1,0 +1,76 @@
+name: Promote Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: 'Release ID to promote'
+        required: true
+        type: string
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+        - test
+        - staging
+        - prod
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+    
+    - name: Create deployment in migration manager
+      run: |
+        # Create deployment record
+        response=$(curl -s -w "%{http_code}" -X POST "${{ secrets.MANAGER_URL }}/deployments" \
+          -H "Authorization: Bearer ${{ secrets.MANAGER_API_TOKEN }}" \
+          -H "Content-Type: application/json" \
+          -d "{
+            \"release_id\": ${{ github.event.inputs.release_id }},
+            \"env\": \"${{ github.event.inputs.environment }}\"
+          }")
+        
+        http_code="${response: -3}"
+        response_body="${response%???}"
+        
+        if [ "$http_code" -eq 200 ]; then
+          echo "Deployment created successfully"
+          echo "Response: $response_body"
+          
+          # Extract deployment ID for logging
+          deployment_id=$(echo "$response_body" | jq -r '.id')
+          echo "Deployment ID: $deployment_id"
+        else
+          echo "Failed to create deployment. HTTP Code: $http_code"
+          echo "Response: $response_body"
+          exit 1
+        fi
+      env:
+        MANAGER_URL: ${{ secrets.MANAGER_URL }}
+        MANAGER_API_TOKEN: ${{ secrets.MANAGER_API_TOKEN }}
+    
+    - name: Wait for deployment window (if needed)
+      if: github.event.inputs.environment == 'prod'
+      run: |
+        echo "Production deployment created. It will be executed during the deployment window."
+        echo "Current deployment windows:"
+        curl -s -H "Authorization: Bearer ${{ secrets.MANAGER_API_TOKEN }}" \
+          "${{ secrets.MANAGER_URL }}/windows" | jq .
+      env:
+        MANAGER_URL: ${{ secrets.MANAGER_URL }}
+        MANAGER_API_TOKEN: ${{ secrets.MANAGER_API_TOKEN }}
+    
+    - name: Check deployment status
+      run: |
+        echo "Deployment status for ${{ github.event.inputs.environment }}:"
+        curl -s -H "Authorization: Bearer ${{ secrets.MANAGER_API_TOKEN }}" \
+          "${{ secrets.MANAGER_URL }}/deployments?env=${{ github.event.inputs.environment }}" | jq .
+      env:
+        MANAGER_URL: ${{ secrets.MANAGER_URL }}
+        MANAGER_API_TOKEN: ${{ secrets.MANAGER_API_TOKEN }} 

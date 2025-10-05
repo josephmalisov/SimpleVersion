@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  manager:
+    image: migration-manager
+    build:
+      context: ./migration_manager
+      dockerfile: Dockerfile
+    working_dir: /app
+    command: ["python", "-m", "app.main"]
+    ports:
+      - "8001:8001"
+    environment:
+      - MANAGER_API_TOKEN=dev-token-123
+      - MANAGER_HOST=0.0.0.0
+      - MANAGER_PORT=8001
+      - DATABASE_URL=sqlite:///./migration_manager.db
+      - WINDOW_TEST=09:00-17:00
+      - WINDOW_STAGING=18:00-22:00
+      - WINDOW_PROD=02:00-05:00
+      - TIMEZONE=America/Anchorage
+    # volumes:
+    #   - manager_data:/app
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  sample-app:
+    image: sample-app
+    build:
+      context: ./sample_app
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_VERSION=dev
+      - SERVICE_NAME=sample-app
+      - ENVIRONMENT=local
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  manager_data: 
